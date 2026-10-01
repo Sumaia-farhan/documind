@@ -1,0 +1,72 @@
+# DocuMind roadmap
+
+The 10-day plan from the system specification, divided into **three phases**.
+Each phase ends with a working demo and passing CI. Check items off as they land.
+
+---
+
+## Phase 1 — Foundation: platform, identity and library (Days 1–3)
+
+**Goal:** a secure multi-tenant app where people sign in, share workspaces and organise documents.
+
+- [x] Monorepo layout (`frontend/`, `backend/`, `docs/`), `.env.example` files, `.gitignore`
+- [x] FastAPI app: config, structured logging, request IDs, error envelope, CORS, Swagger at `/docs`
+- [x] MongoDB connection and `init_db` script with every index from the spec
+- [x] GitHub Actions CI for backend (ruff + pytest on MongoDB) and frontend (typecheck, Vitest, build)
+- [x] Auth: register, login, Argon2id, 15-min JWT, rotating HttpOnly refresh cookie, logout revocation, CSRF header
+- [x] Workspaces: create, rename, AI opt-in, members, invitations (hashed one-time tokens), role changes, removal
+- [x] Role dependencies (owner / editor / viewer) with 404 for outsiders; audit log + activity feed
+- [x] Folders: tree, create, rename, move with cycle rejection, archive only when empty
+- [x] Frontend: login, register, dashboard shell, workspaces page, in-memory access token with silent refresh
+- [ ] Collections: named cross-folder groups, permission-filtered counts
+- [ ] Documents metadata: title, tags, visibility, grants, archive
+- [ ] Private multipart upload (type sniffing, 20 MB cap, sanitised names, SHA-256), authorised download/preview
+- [ ] Document permissions endpoints (`GET/PUT /documents/{id}/permissions`)
+- [ ] Frontend: library list/grid, upload with progress, folders tree, workspace switcher, members & invites UI
+
+**Demo:** register → create workspace → invite a teammate → build a folder tree → upload and download a file.
+
+---
+
+## Phase 2 — Intelligence core: ingestion, retrieval and grounded chat (Days 4–7)
+
+**Goal:** uploaded files become searchable evidence, and the assistant answers only from it, with citations.
+
+- [ ] Worker process: MongoDB job queue with `find_one_and_update` leases, retries with backoff, stale-lease fencing
+- [ ] Revision lifecycle: uploaded → parsing → indexing → ready / failed; pending vs active revision CAS promotion
+- [ ] Parsers: PDF by page (pypdf), DOCX by paragraph/table block, TXT by line; reject scanned/encrypted/empty files
+- [ ] Chunking: 500-token target, 80 overlap, 800 max, inside source boundaries, with locators and text hashes
+- [ ] OpenRouter embeddings (batched, order/model/dimension validated), only when workspace AI consent is on
+- [ ] Keyword search (`$text` scoped to workspace + allowed revisions)
+- [ ] Semantic search: exact cosine over authorised vectors only, top-20 heap
+- [ ] Hybrid search with reciprocal rank fusion, de-duplication, scope filters, quotas and limits
+- [ ] Document Assistant: chat memory, read-only tool loop, S1/S2 evidence labels, citation validation, abstain when unsupported
+- [ ] Frontend: document detail with PDF.js viewer, chunk status, version history, search page, assistant with evidence cards and jump-to-source
+
+**Demo:** upload PDF/DOCX/TXT → watch indexing → hybrid search → ask a question and click the citation to the exact page.
+
+---
+
+## Phase 3 — Workflows, quality and release (Days 8–10)
+
+**Goal:** the remaining AI workflows, proof that it is safe and accurate, and a reproducible demo.
+
+- [ ] Research agent: bounded multi-document sub-questions and evidence synthesis
+- [ ] Summarization: map (8 batches × 6 chunks) → synthesis, coverage labels, never "complete" when partial
+- [ ] Comparison of two revisions with cited agreements and differences
+- [ ] Extraction presets (contacts, key dates, action items) with evidence per value, null when unknown
+- [ ] Artifacts: jobs, saved outputs, Markdown/JSON export with access re-check
+- [ ] Usage: daily quota reservation, `ai_runs` metrics, owner usage page
+- [ ] Hardening: auth rate limiting, prompt-injection tests, fabricated-citation tests, revocation and cross-workspace tests
+- [ ] Evaluation: 20 synthetic questions, citation correctness and recall@8
+- [ ] Playwright E2E: register → workspace → upload → index → search → cited answer → compare → extract → revoke
+- [ ] Seed demo data, polish empty/error states, finish docs and record the walkthrough
+
+**Demo / definition of done:** see the spec's checklist — three file types ingest, hybrid search returns only permitted content,
+answers cite real locators, all workflows show evidence or limits, CI green, no secrets committed.
+
+---
+
+### Deferred if time runs short
+LLM reranking, email delivery, OCR, public sharing, advanced version restore, production vector index.
+**Never deferred:** authorization, source grounding, upload safety.
