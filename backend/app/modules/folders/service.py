@@ -46,7 +46,7 @@ def create(db: Database, ctx: WorkspaceContext, data: FolderCreate) -> dict:
     try:
         doc["_id"] = db.folders.insert_one(doc).inserted_id
     except DuplicateKeyError:
-        raise conflict(*DUPLICATE)
+        raise conflict(*DUPLICATE) from None
     record(db, ctx.workspace_id, ctx.user_id, "folder.created", "folder", doc["_id"])
     return view(doc)
 
@@ -81,7 +81,7 @@ def update(db: Database, ctx: WorkspaceContext, folder_id: str, data: FolderUpda
         try:
             db.folders.update_one({"_id": folder["_id"]}, {"$set": changes})
         except DuplicateKeyError:
-            raise conflict(*DUPLICATE)
+            raise conflict(*DUPLICATE) from None
         record(db, ctx.workspace_id, ctx.user_id, "folder.updated", "folder", folder["_id"])
     return view({**folder, **changes})
 

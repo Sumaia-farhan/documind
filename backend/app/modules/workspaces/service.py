@@ -105,7 +105,7 @@ def invite(db: Database, ctx: WorkspaceContext, data: InvitationCreate) -> dict:
     try:
         doc["_id"] = db.invitations.insert_one(doc).inserted_id
     except DuplicateKeyError:  # astronomically unlikely token collision
-        raise conflict("RETRY", "Please try again")
+        raise conflict("RETRY", "Please try again") from None
     record(db, ctx.workspace_id, ctx.user_id, "invitation.created", "invitation", doc["_id"],
            {"role": data.role})
     # The raw token is returned once; only its hash is stored.

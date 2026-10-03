@@ -38,7 +38,7 @@ def register(db: Database, data: RegisterIn) -> dict:
     try:
         return repo.insert_user(db, doc)
     except DuplicateKeyError:
-        raise conflict("EMAIL_TAKEN", "An account with this email already exists")
+        raise conflict("EMAIL_TAKEN", "An account with this email already exists") from None
 
 
 def _issue_session(db: Database, user: dict) -> tuple[str, str]:

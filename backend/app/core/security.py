@@ -51,7 +51,7 @@ def decode_access_token(token: str) -> dict:
     try:
         payload = jwt.decode(token, get_settings().jwt_secret, algorithms=["HS256"])
     except jwt.PyJWTError:
-        raise unauthorized("Invalid or expired token")
+        raise unauthorized("Invalid or expired token") from None
     if payload.get("type") != "access":
         raise unauthorized("Invalid or expired token")
     return payload
