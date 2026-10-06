@@ -6,7 +6,7 @@ that are answered **only** from your files, with verifiable citations.
 **Stack:** Next.js (App Router, TypeScript, Tailwind, TanStack Query) · FastAPI (Python 3.12, Pydantic v2) ·
 local MongoDB Community Server · OpenRouter for embeddings and chat.
 
-> Status: **Phase 1 in progress.** See [ROADMAP.md](ROADMAP.md) for the three-phase plan and what is done.
+> Status: **Phase 1 complete; Phase 2 next.** See [ROADMAP.md](ROADMAP.md) for the three-phase plan and what is done.
 
 ## Repository layout
 
@@ -15,7 +15,9 @@ documind/
 ├── backend/            FastAPI modular monolith (router → service → repository)
 │   ├── app/core/       config, security, errors, logging, auth/role dependencies
 │   ├── app/database/   MongoDB connection and index definitions
-│   ├── app/modules/    auth, users, workspaces, folders, audit (more per phase)
+│   ├── app/integrations/ private file storage and upload validation
+│   ├── app/modules/    auth, users, workspaces, folders, collections, documents,
+│   │                   permissions, dashboard, jobs, audit
 │   ├── scripts/        init_db
 │   └── tests/          pytest suite (runs against a real MongoDB in CI)
 ├── frontend/           Next.js app, feature-based (src/features/*)

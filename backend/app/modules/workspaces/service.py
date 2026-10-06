@@ -140,4 +140,7 @@ def change_member_role(db: Database, ctx: WorkspaceContext, user_id: ObjectId, r
 def remove_member(db: Database, ctx: WorkspaceContext, user_id: ObjectId) -> None:
     if repo.remove_member(db, ctx.workspace_id, user_id).modified_count == 0:
         raise not_found("Member not found")
+    # Drop the removed member's document grants so they cannot revive on a later re-invite.
+    db.documents.update_many({"workspaceId": ctx.workspace_id, "grants.userId": user_id},
+                             {"$pull": {"grants": {"userId": user_id}}})
     record(db, ctx.workspace_id, ctx.user_id, "member.removed", "user", user_id)

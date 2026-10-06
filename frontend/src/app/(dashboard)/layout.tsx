@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { AppSidebar } from "@/components/layouts/app-sidebar";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/providers/auth-provider";
+import { WorkspaceProvider } from "@/providers/workspace-provider";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { status, user, logout } = useAuth();
@@ -19,6 +20,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }
 
   return (
+    <WorkspaceProvider>
     <div className="flex min-h-screen">
       <aside className="w-56 shrink-0 border-r border-slate-200 bg-white p-4">
         <p className="mb-6 px-3 text-lg font-bold text-indigo-700">DocuMind</p>
@@ -34,5 +36,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <main className="p-6">{children}</main>
       </div>
     </div>
+    </WorkspaceProvider>
   );
 }

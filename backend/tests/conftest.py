@@ -1,7 +1,9 @@
 import os
+import tempfile
 
 os.environ["APP_ENV"] = "test"
 os.environ.setdefault("MONGODB_DB", "documind_test")
+os.environ["UPLOAD_ROOT"] = tempfile.mkdtemp(prefix="documind-test-")
 os.environ.setdefault("JWT_SECRET", "test-only-secret-" + "x" * 40)
 
 import pytest  # noqa: E402

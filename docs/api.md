@@ -3,7 +3,7 @@
 Base URL `/api/v1`. Interactive docs at `/docs` when the backend runs.
 `W` = `/workspaces/{workspaceId}`.
 
-## Implemented (Phase 1)
+## Implemented (Phase 1 — complete)
 
 | Method | Route | Who | Notes |
 |---|---|---|---|
@@ -23,6 +23,16 @@ Base URL `/api/v1`. Interactive docs at `/docs` when the backend runs.
 | GET | W/activity | member | owners see all events, others their own |
 | GET / POST | W/folders | member / editor | |
 | PATCH / DELETE | W/folders/{id} | editor | move rejects cycles; delete only when empty |
+| GET / POST | W/collections | member / editor | counts only readable documents |
+| PATCH / DELETE | W/collections/{id} | editor | `name`, `addDocumentIds`, `removeDocumentIds`; delete archives only |
+| GET | W/documents | member | `folderId, collectionId, type, status, q, page, limit` |
+| POST | W/documents | editor | multipart `file, title?, folderId?, visibility`; needs `Idempotency-Key`; 202 + ingest job |
+| GET / PATCH / DELETE | W/documents/{id} | reader / can-edit | delete archives and hides immediately |
+| GET / POST | W/documents/{id}/revisions | reader / can-edit | new version needs `Idempotency-Key`; 202 |
+| GET | W/documents/{id}/revisions/{rid}/file | reader | streams the original; PDFs inline with range support |
+| GET / PUT | W/documents/{id}/permissions | owner or uploading editor | visibility + grants (members only; edit grants for editors only) |
+| GET | W/dashboard | member | counts and lists over readable documents only |
+| GET | W/jobs/{id} | reader of the job's document | state and safe error code |
 
 ## Status codes
 

@@ -5,7 +5,7 @@ Each phase ends with a working demo and passing CI. Check items off as they land
 
 ---
 
-## Phase 1 — Foundation: platform, identity and library (Days 1–3)
+## Phase 1 — Foundation: platform, identity and library (Days 1–3) ✅
 
 **Goal:** a secure multi-tenant app where people sign in, share workspaces and organise documents.
 
@@ -18,13 +18,18 @@ Each phase ends with a working demo and passing CI. Check items off as they land
 - [x] Role dependencies (owner / editor / viewer) with 404 for outsiders; audit log + activity feed
 - [x] Folders: tree, create, rename, move with cycle rejection, archive only when empty
 - [x] Frontend: login, register, dashboard shell, workspaces page, in-memory access token with silent refresh
-- [ ] Collections: named cross-folder groups, permission-filtered counts
-- [ ] Documents metadata: title, tags, visibility, grants, archive
-- [ ] Private multipart upload (type sniffing, 20 MB cap, sanitised names, SHA-256), authorised download/preview
-- [ ] Document permissions endpoints (`GET/PUT /documents/{id}/permissions`)
-- [ ] Frontend: library list/grid, upload with progress, folders tree, workspace switcher, members & invites UI
+- [x] Collections: named cross-folder groups, add/remove documents, permission-filtered lists and counts
+- [x] Documents metadata: title, tags, folder, visibility, grants, archive; list filters and pagination
+- [x] Private multipart upload (extension + content sniffing, 20 MB cap, DOCX zip-bomb guard, sanitised names, SHA-256, Idempotency-Key), authorised download with range support
+- [x] Revisions: upload a new version, version history; ingest job queued for each revision
+- [x] Document permissions endpoints (`GET/PUT /documents/{id}/permissions`); removed members lose their grants
+- [x] Dashboard API (permission-scoped counts, recent uploads, activity) and job status endpoint
+- [x] Frontend: workspace switcher, dashboard, library list/grid with filters, upload with progress, document detail with versions and download, folders tree, collections, members & invite links, invite acceptance
 
 **Demo:** register → create workspace → invite a teammate → build a folder tree → upload and download a file.
+
+> Carried into Phase 2 with the document detail page: share-controls UI for restricted documents (the API is done),
+> and returning to the invite link after signing in.
 
 ---
 
