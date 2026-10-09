@@ -18,6 +18,27 @@ PASSWORD = "correct-horse-1"
 
 
 @pytest.fixture(autouse=True)
+def no_real_ai():
+    # Default: no provider configured, exactly like a fresh checkout without an API key.
+    from app.ai.providers.base import set_provider_override
+    from tests.fakes import FakeProvider
+
+    set_provider_override(FakeProvider(available=False))
+    yield
+    set_provider_override(None)
+
+
+@pytest.fixture
+def fake_ai():
+    from app.ai.providers.base import set_provider_override
+    from tests.fakes import FakeProvider
+
+    provider = FakeProvider()
+    set_provider_override(provider)
+    return provider
+
+
+@pytest.fixture(autouse=True)
 def clean_db():
     db = get_db()
     assert db.name.endswith("_test"), "tests must never run against a real database"

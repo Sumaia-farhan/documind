@@ -20,6 +20,7 @@ from app.modules.permissions.service import (
 )
 from app.shared import idempotency
 from app.shared.utils import parse_oid, utcnow
+from app.workers import jobs
 
 MAX_DOCUMENTS = 100
 DOC_FIELDS = ("_id", "title", "folderId", "tags", "visibility", "createdBy", "fileType", "status",
@@ -48,25 +49,7 @@ def _resolve_folder(db: Database, ctx: WorkspaceContext, folder_id: str | None) 
 
 
 def _queue_ingest(db: Database, ctx: WorkspaceContext, doc_id: ObjectId, rev_id: ObjectId) -> ObjectId:
-    now = utcnow()
-    return db.jobs.insert_one(
-        {
-            "workspaceId": ctx.workspace_id,
-            "type": "ingest",
-            "entityId": rev_id,
-            "requestedBy": ctx.user_id,
-            "state": "queued",
-            "attempts": 0,
-            "runAfter": now,
-            "leaseUntil": None,
-            "leaseToken": None,
-            "errorCode": None,
-            "idempotencyKey": f"ingest:{rev_id}",
-            "payload": {"documentId": doc_id},
-            "createdAt": now,
-            "updatedAt": now,
-        }
-    ).inserted_id
+    return jobs.enqueue_ingest(db, ctx.workspace_id, doc_id, rev_id, ctx.user_id)
 
 
 def _new_revision(ctx: WorkspaceContext, doc_id: ObjectId, rev_id: ObjectId, revision_no: int,
@@ -333,3 +316,41 @@ def set_permissions(db: Database, ctx: WorkspaceContext, document_id: str, data:
     record(db, ctx.workspace_id, ctx.user_id, "document.permissions_changed", "document", doc["_id"],
            {"visibility": data.visibility, "grantCount": len(grants)})
     return _permissions_view(db, {**doc, **changes})
+
+
+def retry_revision(db: Database, ctx: WorkspaceContext, document_id: str, revision_id: str) -> dict:
+    """Requeue a failed revision, or reindex an active keyword-only one now that AI is on."""
+    doc = get_readable_document(db, ctx, document_id)
+    if not can_edit(ctx, doc):
+        raise forbidden()
+    rev = db.document_revisions.find_one({"_id": parse_oid(revision_id, "Revision"), "documentId": doc["_id"]})
+    if not rev:
+        raise not_found("Revision not found")
+    failed = rev["status"] == "failed"
+    keyword_only = rev["status"] == "ready" and rev.get("embeddingModel") is None and ctx.workspace.get("aiEnabled")
+    if not (failed or keyword_only):
+        raise AppError(409, "NOT_RETRYABLE", "Only failed or keyword-only revisions can be reprocessed")
+    if db.jobs.find_one({"entityId": rev["_id"], "state": {"$in": ["queued", "running"]}}, {"_id": 1}):
+        raise AppError(409, "ALREADY_QUEUED", "This revision is already being processed")
+    job_id = jobs.enqueue_ingest(db, ctx.workspace_id, doc["_id"], rev["_id"], ctx.user_id,
+                                 key_suffix=f":retry:{ObjectId()}")
+    if failed:
+        db.document_revisions.update_one({"_id": rev["_id"]}, {"$set": {"status": "uploaded", "errorCode": None}})
+    record(db, ctx.workspace_id, ctx.user_id, "document.reprocess_requested", "document", doc["_id"])
+    return {"jobId": job_id, "revisionId": rev["_id"]}
+
+
+def list_chunks(db: Database, ctx: WorkspaceContext, document_id: str, revision_id: str,
+                ordinal_start: int, limit: int) -> tuple[list[dict], dict]:
+    doc = get_readable_document(db, ctx, document_id)
+    rev = db.document_revisions.find_one({"_id": parse_oid(revision_id, "Revision"), "documentId": doc["_id"]})
+    if not rev:
+        raise not_found("Revision not found")
+    query = {"revisionId": rev["_id"], "generationId": rev.get("generationId"), "ordinal": {"$gte": ordinal_start}}
+    if rev.get("generationId") is None:
+        return [], {"total": 0, "ordinalStart": ordinal_start, "limit": limit}
+    # Never expose raw embeddings.
+    rows = db.document_chunks.find(query, {"embedding": 0}).sort("ordinal", 1).limit(limit)
+    items = [{k: c.get(k) for k in ("_id", "ordinal", "text", "heading", "locator", "tokenCount")} for c in rows]
+    total = db.document_chunks.count_documents({"revisionId": rev["_id"], "generationId": rev["generationId"]})
+    return items, {"total": total, "ordinalStart": ordinal_start, "limit": limit}

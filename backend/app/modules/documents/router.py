@@ -110,3 +110,23 @@ def get_permissions(documentId: str, request: Request, ctx: WorkspaceContext = D
 def set_permissions(documentId: str, body: PermissionsUpdate, request: Request,
                     ctx: WorkspaceContext = Depends(MEMBER), db: Database = Depends(get_db)):
     return envelope(request, service.set_permissions(db, ctx, documentId, body))
+
+
+@router.post("/{documentId}/revisions/{revisionId}/retry", status_code=202)
+def retry_revision(documentId: str, revisionId: str, request: Request, ctx: WorkspaceContext = Depends(EDITOR),
+                   db: Database = Depends(get_db)):
+    return envelope(request, service.retry_revision(db, ctx, documentId, revisionId))
+
+
+@router.get("/{documentId}/revisions/{revisionId}/chunks")
+def list_chunks(
+    documentId: str,
+    revisionId: str,
+    request: Request,
+    ordinalStart: int = Query(default=0, ge=0),
+    limit: int = Query(default=20, ge=1, le=50),
+    ctx: WorkspaceContext = Depends(MEMBER),
+    db: Database = Depends(get_db),
+):
+    items, meta = service.list_chunks(db, ctx, documentId, revisionId, ordinalStart, limit)
+    return envelope(request, items, meta)
