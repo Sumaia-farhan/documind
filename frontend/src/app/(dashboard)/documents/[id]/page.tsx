@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { RequireWorkspace } from "@/components/shared/require-workspace";
 import { Button } from "@/components/ui/button";
@@ -9,10 +9,20 @@ import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { archiveDocument, downloadRevision, getDocument, listRevisions, updateDocument } from "@/features/documents";
+import {
+  archiveDocument,
+  DocumentPreview,
+  downloadRevision,
+  getDocument,
+  listRevisions,
+  retryRevision,
+  ShareControls,
+  updateDocument,
+} from "@/features/documents";
 import { listFolders } from "@/features/folders";
 import { ApiError } from "@/lib/api-client";
 import { folderPath, formatBytes, formatDate } from "@/lib/format";
+import { useWorkspace } from "@/providers/workspace-provider";
 import type { DocumentDetail } from "@/types/api";
 
 export default function DocumentPage() {
@@ -24,10 +34,22 @@ function DocumentView({ ws, id }: { ws: string; id: string }) {
   const doc = useQuery({ queryKey: ["document", ws, id], queryFn: () => getDocument(ws, id) });
   const revisions = useQuery({ queryKey: ["revisions", ws, id], queryFn: () => listRevisions(ws, id) });
   const [downloadError, setDownloadError] = useState<string | null>(null);
+  const params = useSearchParams();
+  const { workspace } = useWorkspace();
+  const queryClient = useQueryClient();
+  const retry = useMutation({
+    mutationFn: (revId: string) => retryRevision(ws, id, revId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["document", ws, id] });
+      queryClient.invalidateQueries({ queryKey: ["revisions", ws, id] });
+    },
+  });
 
   if (doc.isLoading) return <p role="status" className="text-sm text-slate-500">Loading…</p>;
   if (doc.isError || !doc.data) return <p role="alert" className="text-sm text-red-600">Document not found or not shared with you.</p>;
   const d = doc.data;
+  const previewRev = params.get("rev") ?? d.activeRevisionId;
+  const page = Number(params.get("page")) || undefined;
 
   return (
     <div className="max-w-3xl space-y-6">
@@ -41,11 +63,15 @@ function DocumentView({ ws, id }: { ws: string; id: string }) {
         <StatusBadge status={d.status} />
       </div>
 
+      {previewRev && <DocumentPreview ws={ws} doc={d} revisionId={previewRev} page={page} chunkId={params.get("chunk") ?? undefined} />}
+
       {d.canEdit && <EditCard ws={ws} doc={d} />}
+      {d.canManagePermissions && <ShareControls ws={ws} doc={d} />}
 
       <Card>
         <h2 className="mb-3 font-medium">Version history</h2>
         {downloadError && <p role="alert" className="mb-2 text-sm text-red-600">{downloadError}</p>}
+        {retry.error && <p role="alert" className="mb-2 text-sm text-red-600">{retry.error instanceof ApiError ? retry.error.message : "Could not reprocess."}</p>}
         <ul className="divide-y divide-slate-100">
           {revisions.data?.map((r) => (
             <li key={r.id} className="flex items-center justify-between py-2 text-sm">
@@ -55,10 +81,19 @@ function DocumentView({ ws, id }: { ws: string; id: string }) {
                   {r.id === d.activeRevisionId && <span className="ml-2 text-xs text-emerald-700">active</span>}
                   {r.id === d.pendingRevisionId && <span className="ml-2 text-xs text-amber-700">pending</span>}
                 </p>
-                <p className="text-slate-500">{formatBytes(r.sizeBytes)} · {formatDate(r.createdAt)}</p>
+                <p className="text-slate-500">
+                  {formatBytes(r.sizeBytes)} · {formatDate(r.createdAt)}
+                  {r.status === "ready" && (r.embeddingModel ? " · keyword + semantic" : " · keyword only")}
+                  {r.errorCode && <span className="text-red-600"> · {r.errorCode.replaceAll("_", " ").toLowerCase()}</span>}
+                </p>
               </div>
               <div className="flex items-center gap-2">
                 <StatusBadge status={r.status} />
+                {d.canEdit && (r.status === "failed" || (r.status === "ready" && !r.embeddingModel && workspace?.aiEnabled)) && (
+                  <Button variant="ghost" disabled={retry.isPending} onClick={() => retry.mutate(r.id)}>
+                    {r.status === "failed" ? "Retry" : "Add semantic index"}
+                  </Button>
+                )}
                 <Button variant="ghost" onClick={() => downloadRevision(ws, d.id, r).catch(() => setDownloadError("Download failed."))}>
                   Download
                 </Button>
@@ -67,7 +102,7 @@ function DocumentView({ ws, id }: { ws: string; id: string }) {
           ))}
         </ul>
       </Card>
-      <p className="text-sm text-slate-500">The in-browser preview, chunk status and summarize/extract actions arrive in Phases 2 and 3.</p>
+      <p className="text-sm text-slate-500">Summaries and structured extraction arrive in Phase 3.</p>
     </div>
   );
 }

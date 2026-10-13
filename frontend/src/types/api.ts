@@ -42,6 +42,7 @@ export type DocumentItem = {
   pendingRevisionId: string | null;
   revisionCounter: number;
   canEdit: boolean;
+  canManagePermissions: boolean;
   createdAt: string;
   updatedAt: string;
 };
@@ -54,6 +55,9 @@ export type Revision = {
   mimeType: string;
   sizeBytes: number;
   status: DocumentStatus;
+  chunkCount: number | null;
+  errorCode: string | null;
+  embeddingModel: string | null;
   createdAt: string;
 };
 
@@ -72,4 +76,62 @@ export type Dashboard = {
   statusCounts: Partial<Record<DocumentStatus, number>>;
   recentDocuments: DocumentItem[];
   recentActivity: ActivityItem[];
+};
+
+export type Locator = { kind: "page" | "paragraph" | "line"; start: number; end: number };
+
+export type Chunk = { id: string; ordinal: number; text: string; heading: string | null; locator: Locator; tokenCount: number };
+
+export type SearchMode = "keyword" | "semantic" | "hybrid";
+
+export type SearchResult = {
+  chunkId: string;
+  documentId: string;
+  revisionId: string;
+  title: string;
+  excerpt: string;
+  heading: string | null;
+  locator: Locator;
+  ordinal: number;
+  score: number;
+};
+
+export type Citation = {
+  label: string;
+  documentId: string;
+  revisionId: string;
+  chunkId: string;
+  locator: Locator;
+  title: string;
+  excerpt: string;
+};
+
+export type ChatAnswer = {
+  messageId: string;
+  answer: string;
+  citations: Citation[];
+  retrievalMode: SearchMode | null;
+  insufficientEvidence: boolean;
+};
+
+export type Conversation = {
+  id: string;
+  title: string;
+  scope: { documentIds?: string[]; collectionId?: string };
+  updatedAt: string;
+};
+
+export type Message = {
+  id: string;
+  role: "user" | "assistant";
+  text: string;
+  citations: Omit<Citation, "title" | "excerpt">[];
+  redacted: boolean;
+  insufficientEvidence: boolean;
+  createdAt: string;
+};
+
+export type DocumentPermissions = {
+  visibility: "workspace" | "restricted";
+  grants: { userId: string; permission: "read" | "edit"; email: string; fullName: string }[];
 };

@@ -8,17 +8,19 @@ import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { changeRole, inviteMember, listMembers, removeMember } from "@/features/members";
+import { updateWorkspace } from "@/features/workspaces";
 import { useConfirmAction } from "@/hooks/use-confirm-action";
 import { ApiError } from "@/lib/api-client";
+import { useAuth } from "@/providers/auth-provider";
 import { useWorkspace } from "@/providers/workspace-provider";
 
 export default function SettingsPage() {
   const { workspace } = useWorkspace();
   return (
     <div className="max-w-3xl space-y-6">
-      <h1 className="text-2xl font-semibold">Members</h1>
+      <h1 className="text-2xl font-semibold">Workspace settings</h1>
       <RequireWorkspace>
-        {(ws) => (workspace?.role === "owner" ? <Members ws={ws} /> : <p className="text-sm text-slate-600">Only the workspace owner manages members.</p>)}
+        {(ws) => (workspace?.role === "owner" ? <><AiSettings /><Members ws={ws} /></> : <p className="text-sm text-slate-600">Only the workspace owner manages settings and members.</p>)}
       </RequireWorkspace>
     </div>
   );
@@ -94,5 +96,33 @@ function Members({ ws }: { ws: string }) {
         </ul>
       </Card>
     </>
+  );
+}
+
+function AiSettings() {
+  const { workspace } = useWorkspace();
+  const { reload } = useAuth();
+  const toggle = useMutation({
+    mutationFn: (aiEnabled: boolean) => updateWorkspace(workspace!.id, { aiEnabled }),
+    onSuccess: () => reload(),
+  });
+  if (!workspace) return null;
+  return (
+    <Card className="space-y-3">
+      <h2 className="font-medium">AI features</h2>
+      <p className="text-sm text-slate-600">
+        When on, document passages and questions are sent to OpenRouter to create search vectors and answers.
+        OpenRouter is asked not to keep or train on them. When off, search still works with keywords and nothing leaves this server.
+      </p>
+      <label className="flex items-center gap-2 text-sm font-medium">
+        <input type="checkbox" checked={workspace.aiEnabled} disabled={toggle.isPending}
+          onChange={(e) => toggle.mutate(e.target.checked)} className="h-4 w-4" />
+        Allow AI processing for this workspace
+      </label>
+      {workspace.aiEnabled && (
+        <p className="text-xs text-slate-500">Documents indexed while AI was off stay keyword-only until you choose “Add semantic index” on them.</p>
+      )}
+      {toggle.error && <p role="alert" className="text-sm text-red-600">{toggle.error instanceof ApiError ? toggle.error.message : "Could not update."}</p>}
+    </Card>
   );
 }

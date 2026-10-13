@@ -26,11 +26,12 @@ MAX_DOCUMENTS = 100
 DOC_FIELDS = ("_id", "title", "folderId", "tags", "visibility", "createdBy", "fileType", "status",
               "activeRevisionId", "pendingRevisionId", "revisionCounter", "createdAt", "updatedAt")
 REV_FIELDS = ("_id", "documentId", "revisionNo", "originalName", "mimeType", "sizeBytes", "sha256",
-              "uploadedBy", "status", "chunkCount", "errorCode", "createdAt", "readyAt")
+              "uploadedBy", "status", "chunkCount", "errorCode", "embeddingModel", "createdAt", "readyAt")
 
 
 def document_view(ctx: WorkspaceContext, doc: dict) -> dict:
-    return {**{k: doc.get(k) for k in DOC_FIELDS}, "canEdit": can_edit(ctx, doc)}
+    return {**{k: doc.get(k) for k in DOC_FIELDS}, "canEdit": can_edit(ctx, doc),
+            "canManagePermissions": can_manage_permissions(ctx, doc)}
 
 
 def revision_view(rev: dict) -> dict:

@@ -7,13 +7,14 @@ import { useWorkspace } from "@/providers/workspace-provider";
 const NAV = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/documents", label: "Library" },
+  { href: "/search", label: "Search" },
+  { href: "/assistant", label: "Assistant" },
   { href: "/folders", label: "Folders" },
   { href: "/collections", label: "Collections" },
   { href: "/workspaces", label: "Workspaces" },
-  { href: "/settings", label: "Members", ownerOnly: true },
+  { href: "/settings", label: "Settings", ownerOnly: true },
 ];
 
-// Search, Assistant and AI tools arrive in Phases 2 and 3 (see ROADMAP.md).
 export function AppSidebar() {
   const pathname = usePathname();
   const { workspace, workspaces, select } = useWorkspace();

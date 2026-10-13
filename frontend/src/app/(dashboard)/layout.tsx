@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { AppSidebar } from "@/components/layouts/app-sidebar";
 import { Button } from "@/components/ui/button";
@@ -10,10 +10,12 @@ import { WorkspaceProvider } from "@/providers/workspace-provider";
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { status, user, logout } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
 
   useEffect(() => {
-    if (status === "unauthenticated") router.replace("/login");
-  }, [status, router]);
+    // Remember where the user was going (e.g. an invite link) so login can send them back.
+    if (status === "unauthenticated") router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+  }, [status, router, pathname]);
 
   if (status !== "authenticated" || !user) {
     return <p className="p-10 text-center text-sm text-slate-500" role="status">Loading…</p>;

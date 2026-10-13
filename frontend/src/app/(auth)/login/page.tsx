@@ -2,19 +2,29 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { loginSchema, type LoginInput } from "@/features/auth";
 import { ApiError } from "@/lib/api-client";
+import { safeNext } from "@/lib/safe-next";
 import { useAuth } from "@/providers/auth-provider";
 
 export default function LoginPage() {
+  return (
+    <Suspense>
+      <LoginForm />
+    </Suspense>
+  );
+}
+
+function LoginForm() {
   const { login } = useAuth();
   const router = useRouter();
+  const next = safeNext(useSearchParams().get("next"));
   const [formError, setFormError] = useState<string | null>(null);
   const { register, handleSubmit, formState } = useForm<LoginInput>({ resolver: zodResolver(loginSchema) });
 
@@ -22,7 +32,7 @@ export default function LoginPage() {
     setFormError(null);
     try {
       await login(values);
-      router.push("/dashboard");
+      router.push(next);
     } catch (e) {
       setFormError(e instanceof ApiError ? e.message : "Could not sign in. Try again.");
     }

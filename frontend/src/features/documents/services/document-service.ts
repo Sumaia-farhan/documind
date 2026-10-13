@@ -1,7 +1,7 @@
 import { API_BASE_URL } from "@/config/env";
 import { apiFetch, getAccessToken, refreshAccessToken } from "@/lib/api-client";
 import { uploadWithProgress } from "@/lib/upload";
-import type { ApiResponse, DocumentDetail, DocumentItem, Revision } from "@/types/api";
+import type { ApiResponse, Chunk, DocumentDetail, DocumentItem, DocumentPermissions, Revision } from "@/types/api";
 
 export type DocumentFilters = { q?: string; folderId?: string; collectionId?: string; type?: string; page?: number };
 
@@ -53,4 +53,33 @@ export async function downloadRevision(ws: string, docId: string, rev: Revision)
   const a = Object.assign(document.createElement("a"), { href: url, download: rev.originalName });
   a.click();
   URL.revokeObjectURL(url);
+}
+
+export async function listChunks(ws: string, docId: string, revId: string, ordinalStart = 0, limit = 50) {
+  return apiFetch<ApiResponse<Chunk[]>>(`${ws}/documents/${docId}/revisions/${revId}/chunks?ordinalStart=${ordinalStart}&limit=${limit}`);
+}
+
+export function retryRevision(ws: string, docId: string, revId: string) {
+  return apiFetch<ApiResponse<{ jobId: string }>>(`${ws}/documents/${docId}/revisions/${revId}/retry`, { method: "POST" });
+}
+
+export async function getPermissions(ws: string, docId: string) {
+  return (await apiFetch<ApiResponse<DocumentPermissions>>(`${ws}/documents/${docId}/permissions`)).data;
+}
+
+export function setPermissions(ws: string, docId: string, body: { visibility: "workspace" | "restricted"; grants: { userId: string; permission: "read" | "edit" }[] }) {
+  return apiFetch<ApiResponse<DocumentPermissions>>(`${ws}/documents/${docId}/permissions`, { method: "PUT", body: JSON.stringify(body) });
+}
+
+/** Fetches an authorised file as a blob URL (for the inline PDF preview). Caller must revoke it. */
+export async function revisionBlobUrl(ws: string, docId: string, revId: string): Promise<string> {
+  const get = () =>
+    fetch(`${API_BASE_URL}${ws}/documents/${docId}/revisions/${revId}/file`, {
+      headers: { Authorization: `Bearer ${getAccessToken() ?? ""}` },
+      credentials: "include",
+    });
+  let res = await get();
+  if (res.status === 401 && (await refreshAccessToken())) res = await get();
+  if (!res.ok) throw new Error("Preview failed");
+  return URL.createObjectURL(await res.blob());
 }
