@@ -34,6 +34,21 @@ Base URL `/api/v1`. Interactive docs at `/docs` when the backend runs.
 | GET | W/dashboard | member | counts and lists over readable documents only |
 | GET | W/jobs/{id} | reader of the job's document | state and safe error code |
 
+## Implemented (Phase 2 — complete)
+
+| Method | Path | Who | Notes |
+|---|---|---|---|
+| POST | W/documents/{id}/revisions/{rid}/retry | can-edit | failed revision, or keyword-only one once AI is on; 202, 409 if already queued |
+| GET | W/documents/{id}/revisions/{rid}/chunks | reader | `ordinalStart`, `limit ≤ 50`; published generation only; never returns vectors |
+| GET | W/search | member | `q ≤ 1000`, `mode=keyword|semantic|hybrid`, `folderId`, `collectionId`, `documentId`, `limit ≤ 20`; returns the mode actually used and a notice when it fell back to keyword |
+| GET / POST | W/conversations | member | private to the creator; optional scope (`documentIds` or `collectionId`) |
+| GET | W/conversations/{id}/messages | creator | messages whose sources are no longer readable are redacted |
+| DELETE | W/conversations/{id} | creator | archives |
+| POST | W/ai/chat | member | `{conversationId, message, requestId}`; 409 `AI_DISABLED`, 429 `QUOTA_EXCEEDED`, 503 `AI_UNAVAILABLE`; same `requestId` returns the stored answer |
+
+Chat response: `{messageId, answer, citations[{label, documentId, revisionId, chunkId, locator, title, excerpt}], retrievalMode, insufficientEvidence}`.
+Locators are `{kind: page|paragraph|line, start, end}`; DOCX and TXT never get invented page numbers.
+
 ## Status codes
 
 201 create · 202 queued · 204 no content · 401 bad token · 403 role denied ·

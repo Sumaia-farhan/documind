@@ -28,27 +28,29 @@ Each phase ends with a working demo and passing CI. Check items off as they land
 
 **Demo:** register → create workspace → invite a teammate → build a folder tree → upload and download a file.
 
-> Carried into Phase 2 with the document detail page: share-controls UI for restricted documents (the API is done),
-> and returning to the invite link after signing in.
+> The share-controls UI and returning to the invite link after signing in were finished in Phase 2.
 
 ---
 
-## Phase 2 — Intelligence core: ingestion, retrieval and grounded chat (Days 4–7)
+## Phase 2 — Intelligence core: ingestion, retrieval and grounded chat (Days 4–7) ✅
 
 **Goal:** uploaded files become searchable evidence, and the assistant answers only from it, with citations.
 
-- [ ] Worker process: MongoDB job queue with `find_one_and_update` leases, retries with backoff, stale-lease fencing
-- [ ] Revision lifecycle: uploaded → parsing → indexing → ready / failed; pending vs active revision CAS promotion
-- [ ] Parsers: PDF by page (pypdf), DOCX by paragraph/table block, TXT by line; reject scanned/encrypted/empty files
-- [ ] Chunking: 500-token target, 80 overlap, 800 max, inside source boundaries, with locators and text hashes
-- [ ] OpenRouter embeddings (batched, order/model/dimension validated), only when workspace AI consent is on
-- [ ] Keyword search (`$text` scoped to workspace + allowed revisions)
-- [ ] Semantic search: exact cosine over authorised vectors only, top-20 heap
-- [ ] Hybrid search with reciprocal rank fusion, de-duplication, scope filters, quotas and limits
-- [ ] Document Assistant: chat memory, read-only tool loop, S1/S2 evidence labels, citation validation, abstain when unsupported
-- [ ] Frontend: document detail with PDF.js viewer, chunk status, version history, search page, assistant with evidence cards and jump-to-source
+- [x] Worker process (`python -m app.workers.runner`): MongoDB job queue with `find_one_and_update` leases, retries with backoff, stale-lease fencing
+- [x] Revision lifecycle: uploaded → parsing → indexing → ready / failed; generation CAS publish, pending → active promotion only when ready
+- [x] Parsers: PDF by page (pypdf), DOCX by paragraph/table block, TXT by line; reject scanned/encrypted/empty files with clear codes
+- [x] Chunking: 500-token target, 80 overlap, 800 max, never across a PDF page, with locators and text hashes
+- [x] OpenRouter embeddings (batched, order/count/dimension validated, `data_collection: deny`), only when workspace AI consent is on
+- [x] Keyword search (`$text` scoped to workspace + authorised published revisions)
+- [x] Semantic search: exact cosine over authorised vectors only, top-20 heap, never mixing embedding models
+- [x] Hybrid search with reciprocal rank fusion (k=60), de-duplication, per-document caps, 6k-token evidence budget, scope filters
+- [x] Document Assistant: private conversations, read-only validated tool loop, S1/S2 evidence labels, fabricated citations stripped, abstains without calling the model when there is no evidence, daily quota, idempotent `requestId`, answers hidden when a source is revoked
+- [x] Retry / "add semantic index" for revisions, chunk viewer API
+- [x] Frontend: search page, assistant with evidence cards and jump-to-source, document preview (browser PDF viewer at the cited page; highlighted passage for DOCX/TXT), sharing controls, AI consent toggle, login → back to invite link
 
-**Demo:** upload PDF/DOCX/TXT → watch indexing → hybrid search → ask a question and click the citation to the exact page.
+**Demo:** upload PDF/DOCX/TXT → run the worker → hybrid search → ask a question and click the citation to the exact page.
+
+> Note: the PDF preview uses the browser's built-in viewer (`#page=N`) instead of bundling PDF.js; it is simpler and needs no extra package.
 
 ---
 
