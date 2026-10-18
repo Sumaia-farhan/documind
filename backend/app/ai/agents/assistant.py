@@ -17,6 +17,7 @@ from app.ai.prompts.system_prompts import (
     ASSISTANT_SYSTEM_PROMPT,
     INSUFFICIENT_EVIDENCE_ANSWER,
     PROMPT_VERSION,
+    RESEARCH_ADDENDUM,
     evidence_block,
 )
 from app.ai.providers.base import ProviderUnavailable, get_provider
@@ -74,7 +75,7 @@ def _history(db: Database, ctx: WorkspaceContext, conv: dict) -> list[dict]:
     return [{"role": m["role"], "content": LABEL.sub("", m["text"])} for m in past[-HISTORY_MESSAGES:]]
 
 
-def chat(db: Database, ctx: WorkspaceContext, body: ChatIn) -> dict:
+def chat(db: Database, ctx: WorkspaceContext, body: ChatIn, agent: str = "assistant") -> dict:
     settings = get_settings()
     if not ctx.workspace.get("aiEnabled"):
         raise AppError(409, "AI_DISABLED", "The workspace owner has not turned on AI features")
@@ -112,8 +113,9 @@ def chat(db: Database, ctx: WorkspaceContext, body: ChatIn) -> dict:
         return label_of[chunk["_id"]]
 
     initial = retrieve(db, ctx, scope, body.message, "hybrid", limit=12)
-    evidence = select_evidence(initial.chunks)
-    usage = {"prompt_tokens": 0, "completion_tokens": 0}
+    # Research spreads evidence across more documents; the assistant stays focused.
+    evidence = select_evidence(initial.chunks, per_document=2 if agent == "research" else 3)
+    usage = {"prompt_tokens": 0, "completion_tokens": 0, "cost": 0.0}
     model = None
     answer = ""
     error_code = None
@@ -124,7 +126,7 @@ def chat(db: Database, ctx: WorkspaceContext, body: ChatIn) -> dict:
             for c in evidence
         )
         messages = [
-            {"role": "system", "content": ASSISTANT_SYSTEM_PROMPT},
+            {"role": "system", "content": ASSISTANT_SYSTEM_PROMPT + ("\n\n" + RESEARCH_ADDENDUM if agent == "research" else "")},
             *history,
             {"role": "user", "content": f"{blocks}\n\nQuestion: {body.message}"},
         ]
@@ -135,8 +137,9 @@ def chat(db: Database, ctx: WorkspaceContext, body: ChatIn) -> dict:
                 last = step == settings.ai_max_agent_steps - 1 or calls_used >= settings.ai_max_tool_calls
                 resp = provider.chat(messages, tools=tool_schemas(), tool_choice="none" if last else "auto")
                 model = resp["model"]
-                for k in usage:
+                for k in ("prompt_tokens", "completion_tokens"):
                     usage[k] += int(resp["usage"].get(k, 0) or 0)
+                usage["cost"] += float(resp["usage"].get("cost", 0) or 0)
                 if resp["tool_calls"] and not last:
                     messages.append({"role": "assistant", "content": resp["content"] or "", "tool_calls": resp["tool_calls"]})
                     for call in resp["tool_calls"]:
@@ -152,7 +155,7 @@ def chat(db: Database, ctx: WorkspaceContext, body: ChatIn) -> dict:
         except ProviderUnavailable:
             error_code = "PROVIDER_UNAVAILABLE"
 
-    _record_run(db, ctx, conv, body, model, usage, started, error_code, scope)
+    _record_run(db, ctx, conv, body, model, usage, started, error_code, scope, agent)
     if error_code:
         raise AppError(503, "AI_UNAVAILABLE", "The AI provider is unavailable. Your search still works; try again later.")
 
@@ -168,7 +171,7 @@ def chat(db: Database, ctx: WorkspaceContext, body: ChatIn) -> dict:
         "text": INSUFFICIENT_EVIDENCE_ANSWER if insufficient else cleaned, "requestId": body.requestId,
         "citations": [] if insufficient else citations,
         "sourceRevisionIds": sorted({c["revisionId"] for c in citations}),
-        "status": "complete", "insufficientEvidence": insufficient, "retrievalMode": initial.mode,
+        "status": "complete", "insufficientEvidence": insufficient, "retrievalMode": initial.mode, "agent": agent,
         "createdAt": utcnow(),
     }
     try:
@@ -182,13 +185,13 @@ def chat(db: Database, ctx: WorkspaceContext, body: ChatIn) -> dict:
     return _response(db, ctx, msg)
 
 
-def _record_run(db, ctx, conv, body, model, usage, started, error_code, scope) -> None:
+def _record_run(db, ctx, conv, body, model, usage, started, error_code, scope, agent) -> None:
     try:
         db.ai_runs.insert_one({
-            "workspaceId": ctx.workspace_id, "userId": ctx.user_id, "agent": "assistant",
+            "workspaceId": ctx.workspace_id, "userId": ctx.user_id, "agent": agent,
             "requestId": f"{conv['_id']}:{body.requestId}", "status": "failed" if error_code else "succeeded",
             "model": model, "promptVersion": PROMPT_VERSION, "tokensIn": usage["prompt_tokens"],
-            "tokensOut": usage["completion_tokens"], "latencyMs": int((time.monotonic() - started) * 1000),
+            "tokensOut": usage["completion_tokens"], "cost": usage["cost"], "latencyMs": int((time.monotonic() - started) * 1000),
             "errorCode": error_code, "sourceRevisionIds": scope.revision_ids, "createdAt": utcnow(),
         })
     except DuplicateKeyError:

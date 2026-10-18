@@ -19,3 +19,8 @@ def evidence_block(label: str, title: str, locator: dict, text: str) -> str:
     safe_title = title.replace('"', "'").replace("<", "(").replace(">", ")")
     safe_text = text.replace("</evidence>", "</ evidence>")
     return f'<evidence label="{label}" document="{safe_title}" {where}="{span}">\n{safe_text}\n</evidence>'
+
+RESEARCH_ADDENDUM = """Research mode: the question may need several documents. First split it into at most 3 focused
+sub-questions, call search_documents for each one, read more with retrieve_document_chunks when an excerpt is cut off,
+then write a structured answer: a short conclusion, then findings per sub-question, then what the documents do not cover.
+Cite every finding."""

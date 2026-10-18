@@ -39,7 +39,14 @@ INDEXES: dict[str, list[IndexModel]] = {
         IndexModel([("conversationId", A), ("requestId", A), ("role", A)], unique=True),
         IndexModel([("conversationId", A), ("createdAt", A)]),
     ],
-    "ai_artifacts": [IndexModel([("workspaceId", A), ("createdBy", A), ("createdAt", D)])],
+    "ai_artifacts": [
+        IndexModel([("workspaceId", A), ("createdBy", A), ("createdAt", D)]),
+        IndexModel([("workspaceId", A), ("createdBy", A), ("requestId", A)], unique=True),
+    ],
+    "rate_limits": [
+        IndexModel([("key", A), ("windowStart", A)], unique=True),
+        IndexModel([("expiresAt", A)], expireAfterSeconds=0),
+    ],
     "ai_runs": [IndexModel([("requestId", A)], unique=True)],
     "audit_logs": [IndexModel([("workspaceId", A), ("createdAt", D)])],
     "daily_usage": [IndexModel([("workspaceId", A), ("dateKey", A)], unique=True)],

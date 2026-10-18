@@ -54,7 +54,8 @@ class OpenRouterProvider:
             raise ProviderUnavailable("Embedding dimension mismatch")
         return vectors
 
-    def chat(self, messages: list[dict], tools: list[dict] | None = None, tool_choice: str | None = None) -> dict:
+    def chat(self, messages: list[dict], tools: list[dict] | None = None, tool_choice: str | None = None,
+             response_format: dict | None = None) -> dict:
         s = self.settings
         body: dict = {
             "model": s.ai_agent_model,
@@ -62,7 +63,10 @@ class OpenRouterProvider:
             "max_tokens": s.ai_max_tokens,
             "temperature": s.ai_temperature,
             "provider": PRIVACY,
+            "usage": {"include": True},  # OpenRouter then reports the cost of each call
         }
+        if response_format:
+            body["response_format"] = response_format
         if tools:
             body["tools"] = tools
             body["tool_choice"] = tool_choice or "auto"

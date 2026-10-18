@@ -8,10 +8,11 @@ from pymongo.database import Database
 
 from app.core.logging import configure_logging
 from app.database.connection import get_db
-from app.workers import ingestion, jobs
+from app.workers import artifacts, ingestion, jobs
 
 log = logging.getLogger("documind.worker")
-HANDLERS = {"ingest": ingestion.process}
+HANDLERS = {"ingest": ingestion.process, "summary": artifacts.process,
+            "comparison": artifacts.process, "extraction": artifacts.process}
 
 
 def run_once(db: Database) -> int:

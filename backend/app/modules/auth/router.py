@@ -6,6 +6,7 @@ from app.core.exceptions import forbidden
 from app.database.connection import get_db
 from app.modules.auth import service
 from app.modules.auth.schemas import LoginIn, RegisterIn
+from app.shared import rate_limit
 from app.shared.responses import envelope
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -43,11 +44,20 @@ def _token_body(access: str) -> dict:
 
 @router.post("/register", status_code=201)
 def register(body: RegisterIn, request: Request, db: Database = Depends(get_db)):
+    rate_limit.hit(db, f"register:ip:{_client_ip(request)}", limit=20, window_seconds=3600)
     return envelope(request, service.public_user(service.register(db, body)))
+
+
+def _client_ip(request: Request) -> str:
+    # shortcut: uses the direct peer address; behind a reverse proxy, read its trusted forwarded header instead.
+    return request.client.host if request.client else "unknown"
 
 
 @router.post("/login")
 def login(body: LoginIn, request: Request, response: Response, db: Database = Depends(get_db)):
+    # Per-account limit stops password guessing on one user; per-IP limit stops spraying many accounts.
+    rate_limit.hit(db, f"login:email:{body.email.lower()}", limit=10, window_seconds=900)
+    rate_limit.hit(db, f"login:ip:{_client_ip(request)}", limit=50, window_seconds=900)
     access, refresh = service.login(db, body)
     _set_refresh_cookie(response, refresh)
     return envelope(request, _token_body(access))

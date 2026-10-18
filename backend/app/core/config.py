@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     max_active_chunks: int = 2000
     max_workspace_members: int = 20
 
+    # "fake" = deterministic offline provider for demos and end-to-end tests; refused in production.
+    ai_provider: str = "openrouter"
     openrouter_api_key: str = ""
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
     ai_default_model: str = "openai/gpt-4.1-mini"
@@ -44,6 +46,8 @@ class Settings(BaseSettings):
     def _strong_secret_outside_dev(self) -> "Settings":
         if self.app_env == "production" and len(self.jwt_secret) < 32:
             raise ValueError("JWT_SECRET must be at least 32 characters in production")
+        if self.app_env == "production" and self.ai_provider != "openrouter":
+            raise ValueError("AI_PROVIDER must be openrouter in production")
         return self
 
 

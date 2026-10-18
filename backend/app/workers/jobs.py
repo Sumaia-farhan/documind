@@ -14,13 +14,13 @@ MAX_ATTEMPTS = 3
 BASE_BACKOFF_SECONDS = 30
 
 
-def enqueue_ingest(db: Database, workspace_id: ObjectId, document_id: ObjectId, revision_id: ObjectId,
-                   requested_by: ObjectId, key_suffix: str = "") -> ObjectId:
+def enqueue(db: Database, workspace_id: ObjectId, job_type: str, entity_id: ObjectId, requested_by: ObjectId,
+            payload: dict, idempotency_key: str) -> ObjectId:
     now = utcnow()
     return db.jobs.insert_one({
         "workspaceId": workspace_id,
-        "type": "ingest",
-        "entityId": revision_id,
+        "type": job_type,
+        "entityId": entity_id,
         "requestedBy": requested_by,
         "state": "queued",
         "attempts": 0,
@@ -28,11 +28,17 @@ def enqueue_ingest(db: Database, workspace_id: ObjectId, document_id: ObjectId, 
         "leaseUntil": None,
         "leaseToken": None,
         "errorCode": None,
-        "idempotencyKey": f"ingest:{revision_id}{key_suffix}",
-        "payload": {"documentId": document_id},
+        "idempotencyKey": idempotency_key,
+        "payload": payload,
         "createdAt": now,
         "updatedAt": now,
     }).inserted_id
+
+
+def enqueue_ingest(db: Database, workspace_id: ObjectId, document_id: ObjectId, revision_id: ObjectId,
+                   requested_by: ObjectId, key_suffix: str = "") -> ObjectId:
+    return enqueue(db, workspace_id, "ingest", revision_id, requested_by, {"documentId": document_id},
+                   f"ingest:{revision_id}{key_suffix}")
 
 
 def claim(db: Database) -> dict | None:

@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Request
 
+from app.modules.artifacts.router import router as artifacts_router
 from app.modules.assistant.router import router as assistant_router
 from app.modules.auth.router import router as auth_router
 from app.modules.collections.router import router as collections_router
@@ -32,3 +33,4 @@ api_router.include_router(jobs_router)
 api_router.include_router(search_router)
 api_router.include_router(conversations_router)
 api_router.include_router(assistant_router)
+api_router.include_router(artifacts_router)
