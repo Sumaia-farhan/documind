@@ -7,7 +7,7 @@ from app.ai.providers.base import set_provider_override
 from app.ai.providers.fake import FakeProvider as ExtractiveProvider
 from app.database.connection import get_db
 from tests.conftest import API
-from tests.fakes import BrokenProvider, FakeProvider
+from tests.fakes import BrokenProvider
 from tests.helpers import create_workspace, enable_ai, join, run_worker, upload
 
 POLICY_V1 = b"""Refund Policy
