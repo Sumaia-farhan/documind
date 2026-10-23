@@ -9,6 +9,7 @@ const NAV = [
   { href: "/documents", label: "Library" },
   { href: "/search", label: "Search" },
   { href: "/assistant", label: "Assistant" },
+  { href: "/ai-tools", label: "AI tools" },
   { href: "/folders", label: "Folders" },
   { href: "/collections", label: "Collections" },
   { href: "/workspaces", label: "Workspaces" },

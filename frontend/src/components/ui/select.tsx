@@ -1,9 +1,10 @@
-import { forwardRef, type SelectHTMLAttributes } from "react";
+import { forwardRef, useId, type SelectHTMLAttributes } from "react";
 
 type Props = SelectHTMLAttributes<HTMLSelectElement> & { label: string };
 
 export const Select = forwardRef<HTMLSelectElement, Props>(function Select({ label, id, children, ...props }, ref) {
-  const selectId = id ?? props.name;
+  const autoId = useId();
+  const selectId = id ?? props.name ?? autoId;
   return (
     <div className="space-y-1">
       <label htmlFor={selectId} className="block text-sm font-medium text-slate-700">

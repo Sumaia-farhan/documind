@@ -20,3 +20,7 @@ export async function listMessages(ws: string, id: string) {
 export async function askAssistant(ws: string, body: { conversationId: string; message: string; requestId: string }) {
   return (await apiFetch<ApiResponse<ChatAnswer>>(`${ws}/ai/chat`, { method: "POST", body: JSON.stringify(body) })).data;
 }
+
+export async function askResearch(ws: string, body: { conversationId: string; question: string; requestId: string }) {
+  return (await apiFetch<ApiResponse<ChatAnswer>>(`${ws}/ai/research`, { method: "POST", body: JSON.stringify(body) })).data;
+}

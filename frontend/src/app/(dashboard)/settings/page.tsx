@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { getUsage } from "@/features/ai-tools";
 import { useState } from "react";
 import { RequireWorkspace } from "@/components/shared/require-workspace";
 import { Button } from "@/components/ui/button";
@@ -20,7 +21,7 @@ export default function SettingsPage() {
     <div className="max-w-3xl space-y-6">
       <h1 className="text-2xl font-semibold">Workspace settings</h1>
       <RequireWorkspace>
-        {(ws) => (workspace?.role === "owner" ? <><AiSettings /><Members ws={ws} /></> : <p className="text-sm text-slate-600">Only the workspace owner manages settings and members.</p>)}
+        {(ws) => (workspace?.role === "owner" ? <><AiSettings /><UsageCard ws={ws} /><Members ws={ws} /></> : <p className="text-sm text-slate-600">Only the workspace owner manages settings and members.</p>)}
       </RequireWorkspace>
     </div>
   );
@@ -123,6 +124,38 @@ function AiSettings() {
         <p className="text-xs text-slate-500">Documents indexed while AI was off stay keyword-only until you choose “Add semantic index” on them.</p>
       )}
       {toggle.error && <p role="alert" className="text-sm text-red-600">{toggle.error instanceof ApiError ? toggle.error.message : "Could not update."}</p>}
+    </Card>
+  );
+}
+
+function UsageCard({ ws }: { ws: string }) {
+  const usage = useQuery({ queryKey: ["usage", ws], queryFn: () => getUsage(ws) });
+  if (!usage.data) return null;
+  const u = usage.data;
+  const totals = u.runs.reduce(
+    (t, r) => ({ runs: t.runs + r.runs, tokens: t.tokens + r.tokensIn + r.tokensOut, cost: t.cost + r.cost, failed: t.failed + r.failed }),
+    { runs: 0, tokens: 0, cost: 0, failed: 0 },
+  );
+  return (
+    <Card className="space-y-3">
+      <h2 className="font-medium">AI usage (last 14 days)</h2>
+      <p className="text-sm text-slate-700">Today: {u.today} of {u.dailyLimit} requests.</p>
+      <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+        <div><dt className="text-slate-500">Runs</dt><dd className="font-medium">{totals.runs}</dd></div>
+        <div><dt className="text-slate-500">Tokens</dt><dd className="font-medium">{totals.tokens.toLocaleString()}</dd></div>
+        <div><dt className="text-slate-500">Reported cost</dt><dd className="font-medium">${totals.cost.toFixed(4)}</dd></div>
+        <div><dt className="text-slate-500">Failed</dt><dd className="font-medium">{totals.failed}</dd></div>
+      </dl>
+      {u.runs.length > 0 && (
+        <table className="w-full text-left text-sm">
+          <thead><tr className="text-slate-500"><th className="py-1">Day</th><th>Feature</th><th>Runs</th><th>Tokens</th></tr></thead>
+          <tbody>
+            {u.runs.map((r) => (
+              <tr key={`${r.day}-${r.agent}`}><td className="py-1">{r.day}</td><td className="capitalize">{r.agent}</td><td>{r.runs}</td><td>{(r.tokensIn + r.tokensOut).toLocaleString()}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </Card>
   );
 }

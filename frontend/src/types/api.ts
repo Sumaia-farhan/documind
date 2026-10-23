@@ -135,3 +135,41 @@ export type DocumentPermissions = {
   visibility: "workspace" | "restricted";
   grants: { userId: string; permission: "read" | "edit"; email: string; fullName: string }[];
 };
+
+export type ArtifactType = "summary" | "comparison" | "extraction";
+export type ExtractionPreset = "contacts" | "key_dates" | "action_items";
+
+export type Coverage = { complete: boolean; processedChunks: number; totalChunks: number; processedRange: Locator | null };
+
+export type CitedText = { text: string; citations: string[] };
+
+export type SummaryOutput = { overview: string; keyPoints: CitedText[]; coverage: Coverage; label: string };
+export type ComparisonOutput = {
+  overview: string;
+  topics: { topic: string; relation: "agree" | "differ" | "only_left" | "only_right"; left: CitedText | null; right: CitedText | null }[];
+  coverage: { left: Coverage; right: Coverage };
+};
+export type ExtractionOutput = { preset: ExtractionPreset; items: (Record<string, string | null> & { evidence: string[] })[]; coverage: Coverage };
+
+export type ArtifactSummary = {
+  id: string;
+  type: ArtifactType;
+  title: string;
+  state: "pending" | "ready" | "failed";
+  errorCode: string | null;
+  outdated: boolean;
+  createdAt: string;
+};
+
+export type Artifact = ArtifactSummary & {
+  output: SummaryOutput | ComparisonOutput | ExtractionOutput | null;
+  citations: Citation[];
+  model: string | null;
+};
+
+export type Usage = {
+  dailyLimit: number;
+  today: number;
+  requestsByDay: { day: string; requests: number }[];
+  runs: { day: string; agent: string; runs: number; tokensIn: number; tokensOut: number; cost: number; failed: number }[];
+};

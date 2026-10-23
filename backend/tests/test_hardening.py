@@ -7,9 +7,9 @@ from tests.helpers import create_workspace, enable_ai, run_worker, upload
 
 
 def test_login_is_rate_limited_per_account(client, signup):
-    signup("rl@documind.dev")
+    signup("rl@documind.dev")  # uses 1 of the 10 attempts allowed per 15 minutes
     codes = [client.post(f"{API}/auth/login", json={"email": "rl@documind.dev", "password": "wrong-password-1"}).status_code
-             for _ in range(10)]
+             for _ in range(9)]
     assert set(codes) == {401}
     blocked = client.post(f"{API}/auth/login", json={"email": "rl@documind.dev", "password": PASSWORD})
     assert blocked.status_code == 429 and blocked.json()["error"]["code"] == "RATE_LIMITED"

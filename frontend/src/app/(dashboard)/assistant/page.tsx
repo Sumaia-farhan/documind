@@ -7,7 +7,7 @@ import { RequireWorkspace } from "@/components/shared/require-workspace";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
-import { archiveConversation, askAssistant, createConversation, listConversations, listMessages } from "@/features/assistant";
+import { archiveConversation, askAssistant, askResearch, createConversation, listConversations, listMessages } from "@/features/assistant";
 import { listCollections } from "@/features/collections";
 import { ApiError } from "@/lib/api-client";
 import { describeLocator, sourceHref } from "@/lib/locator";
@@ -102,6 +102,7 @@ function Chat({ ws, conversationId }: { ws: string; conversationId: string }) {
   const history = useQuery({ queryKey: ["messages", ws, conversationId], queryFn: () => listMessages(ws, conversationId) });
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState("");
+  const [research, setResearch] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -110,7 +111,10 @@ function Chat({ ws, conversationId }: { ws: string; conversationId: string }) {
   useEffect(() => endRef.current?.scrollIntoView({ behavior: "smooth" }), [turns]);
 
   const ask = useMutation({
-    mutationFn: (message: string) => askAssistant(ws, { conversationId, message, requestId: crypto.randomUUID() }),
+    mutationFn: (message: string) =>
+      research
+        ? askResearch(ws, { conversationId, question: message, requestId: crypto.randomUUID() })
+        : askAssistant(ws, { conversationId, message, requestId: crypto.randomUUID() }),
     onMutate: (message) => setTurns((t) => [...t, { id: `local-${Date.now()}`, role: "user", text: message, citations: [] }]),
     onSuccess: (a: ChatAnswer) => {
       setTurns((t) => [...t, { id: a.messageId, role: "assistant", text: a.answer, citations: a.citations, insufficient: a.insufficientEvidence }]);
@@ -155,6 +159,10 @@ function Chat({ ws, conversationId }: { ws: string; conversationId: string }) {
           className="flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm" />
         <Button type="submit" disabled={ask.isPending || !draft.trim()}>Ask</Button>
       </form>
+      <label className="mt-2 flex items-center gap-2 text-xs text-slate-600">
+        <input type="checkbox" checked={research} onChange={(e) => setResearch(e.target.checked)} />
+        Research mode: break the question into parts and search across several documents (slower)
+      </label>
     </Card>
   );
 }

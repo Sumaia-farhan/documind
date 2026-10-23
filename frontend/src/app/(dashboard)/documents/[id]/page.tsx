@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { RequireWorkspace } from "@/components/shared/require-workspace";
@@ -102,7 +103,12 @@ function DocumentView({ ws, id }: { ws: string; id: string }) {
           ))}
         </ul>
       </Card>
-      <p className="text-sm text-slate-500">Summaries and structured extraction arrive in Phase 3.</p>
+      {workspace?.aiEnabled && d.activeRevisionId && (
+        <Card className="flex items-center justify-between">
+          <p className="text-sm text-slate-700">Summarize this document, pull out dates, contacts or action items, or compare versions.</p>
+          <Link href={`/ai-tools?documentId=${d.id}`} className="text-sm font-medium text-indigo-700 hover:underline">Open AI tools →</Link>
+        </Card>
+      )}
     </div>
   );
 }

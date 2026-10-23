@@ -155,7 +155,7 @@ function UploadCard({ ws, folders }: { ws: string; folders: { id: string; name: 
           {upload.isPending && (
             <progress value={progress} max={100} aria-label="Upload progress" className="h-2 w-48" />
           )}
-          {upload.isSuccess && <p role="status" className="text-sm text-emerald-700">Uploaded. Indexing starts in Phase 2.</p>}
+          {upload.isSuccess && <p role="status" className="text-sm text-emerald-700">Uploaded. Processing has started; the status changes to ready when it is searchable.</p>}
           {upload.error && (
             <p role="alert" className="text-sm text-red-600">
               {upload.error instanceof ApiError ? upload.error.message : "Upload failed."}

@@ -1,9 +1,10 @@
-import { forwardRef, type InputHTMLAttributes } from "react";
+import { forwardRef, useId, type InputHTMLAttributes } from "react";
 
 type Props = InputHTMLAttributes<HTMLInputElement> & { label: string; error?: string };
 
 export const Field = forwardRef<HTMLInputElement, Props>(function Field({ label, error, id, ...props }, ref) {
-  const inputId = id ?? props.name;
+  const autoId = useId();
+  const inputId = id ?? props.name ?? autoId;
   return (
     <div className="space-y-1">
       <label htmlFor={inputId} className="block text-sm font-medium text-slate-700">
