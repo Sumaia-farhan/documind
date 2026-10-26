@@ -116,7 +116,7 @@ function AiSettings() {
         OpenRouter is asked not to keep or train on them. When off, search still works with keywords and nothing leaves this server.
       </p>
       <label className="flex items-center gap-2 text-sm font-medium">
-        <input type="checkbox" checked={workspace.aiEnabled} disabled={toggle.isPending}
+        <input type="checkbox" checked={toggle.isPending ? Boolean(toggle.variables) : workspace.aiEnabled}
           onChange={(e) => toggle.mutate(e.target.checked)} className="h-4 w-4" />
         Allow AI processing for this workspace
       </label>

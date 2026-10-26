@@ -54,20 +54,23 @@ Each phase ends with a working demo and passing CI. Check items off as they land
 
 ---
 
-## Phase 3 — Workflows, quality and release (Days 8–10)
+## Phase 3 — Workflows, quality and release (Days 8–10) ✅
 
 **Goal:** the remaining AI workflows, proof that it is safe and accurate, and a reproducible demo.
 
-- [ ] Research agent: bounded multi-document sub-questions and evidence synthesis
-- [ ] Summarization: map (8 batches × 6 chunks) → synthesis, coverage labels, never "complete" when partial
-- [ ] Comparison of two revisions with cited agreements and differences
-- [ ] Extraction presets (contacts, key dates, action items) with evidence per value, null when unknown
-- [ ] Artifacts: jobs, saved outputs, Markdown/JSON export with access re-check
-- [ ] Usage: daily quota reservation, `ai_runs` metrics, owner usage page
-- [ ] Hardening: auth rate limiting, prompt-injection tests, fabricated-citation tests, revocation and cross-workspace tests
-- [ ] Evaluation: 20 synthetic questions, citation correctness and recall@8
-- [ ] Playwright E2E: register → workspace → upload → index → search → cited answer → compare → extract → revoke
-- [ ] Seed demo data, polish empty/error states, finish docs and record the walkthrough
+- [x] Research mode: sub-questions, bounded read-only tool loop across documents, cited synthesis (`POST /ai/research`)
+- [x] Summarization: map (8 batches × 6 passages) → synthesis, coverage label, never "complete" when partial
+- [x] Comparison of two documents or two versions, with L#/R# citations on each side and "not covered" when absent
+- [x] Extraction presets (contacts, key dates, action items): evidence per item, names/emails/dates must appear in the cited text or become null
+- [x] Saved outputs: queued jobs, private per user, Markdown/JSON export, access re-checked before publishing and at every read/export
+- [x] Usage: daily quota reservation, `ai_runs` tokens and reported cost, owner usage card in settings
+- [x] Hardening: login/register rate limiting, prompt-injection, fabricated-citation, malformed-output, revocation and cross-workspace tests
+- [x] Evaluation: 20 labelled synthetic questions, recall@8 per search mode and citation correctness (in CI, plus `scripts/evaluate.py`)
+- [x] Playwright E2E in CI: register → workspace → AI on → upload → index → search → cited answer → extract → compare
+- [x] Demo seed (`scripts/seed_demo.py`), offline `AI_PROVIDER=fake` for demos without a key, empty/error states, docs
+
+> Not covered by the E2E browser test: the revoke-access step (it needs a second user). It is covered by the API tests
+> (`test_assistant`, `test_workflows`). The walkthrough video is left for you to record.
 
 **Demo / definition of done:** see the spec's checklist — three file types ingest, hybrid search returns only permitted content,
 answers cite real locators, all workflows show evidence or limits, CI green, no secrets committed.

@@ -49,6 +49,25 @@ Base URL `/api/v1`. Interactive docs at `/docs` when the backend runs.
 Chat response: `{messageId, answer, citations[{label, documentId, revisionId, chunkId, locator, title, excerpt}], retrievalMode, insufficientEvidence}`.
 Locators are `{kind: page|paragraph|line, start, end}`; DOCX and TXT never get invented page numbers.
 
+## Implemented (Phase 3 — complete)
+
+| Method | Path | Who | Notes |
+|---|---|---|---|
+| POST | W/ai/research | member | `{conversationId, question, requestId}`; same response as chat, multi-document tool loop |
+| POST | W/ai/summarize | member | `{documentId, revisionId?, mode: short|detailed, requestId}` → 202 `{artifactId, jobId}` |
+| POST | W/ai/compare | member | `{left:{documentId, revisionId?}, right:{…}, focus?, requestId}` → 202; 422 if both sides are the same version |
+| POST | W/ai/extract | member | `{documentId, revisionId?, preset: contacts|key_dates|action_items, requestId}` → 202 |
+| GET | W/ai/artifacts | creator | own outputs whose sources are all still readable; `?type=` |
+| GET | W/ai/artifacts/{id} | creator | output, citations with titles/excerpts, `outdated` when a source has a newer version |
+| GET | W/ai/artifacts/{id}/export | creator | summary/comparison → Markdown, extraction → JSON; access re-checked |
+| DELETE | W/ai/artifacts/{id} | creator | archives |
+| GET | W/ai/usage | owner | requests per day, runs/tokens/reported cost per feature (14 days) |
+
+Workflow requests need AI consent and count against the daily quota; repeating a `requestId` returns the same artifact
+without charging again. Failed outputs carry `errorCode`: `ACCESS_REVOKED`, `AI_DISABLED`, `INVALID_MODEL_OUTPUT`,
+`NO_SUPPORTED_POINTS`, `NO_INDEXED_TEXT`, `PROVIDER_UNAVAILABLE`.
+Login is limited to 10 attempts per account and 50 per IP per 15 minutes; registration to 20 per IP per hour (429 `RATE_LIMITED`).
+
 ## Status codes
 
 201 create · 202 queued · 204 no content · 401 bad token · 403 role denied ·

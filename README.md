@@ -6,7 +6,7 @@ that are answered **only** from your files, with verifiable citations.
 **Stack:** Next.js (App Router, TypeScript, Tailwind, TanStack Query) · FastAPI (Python 3.12, Pydantic v2) ·
 local MongoDB Community Server · OpenRouter for embeddings and chat.
 
-> Status: **Phases 1 and 2 complete; Phase 3 next.** See [ROADMAP.md](ROADMAP.md) for the three-phase plan and what is done.
+> Status: **All three phases complete.** See [ROADMAP.md](ROADMAP.md) for the three-phase plan and what is done.
 
 ## Repository layout
 
@@ -38,11 +38,14 @@ To run the app on your machine later:
    pip install -e ".[dev]"
    copy .env.example .env    # then set JWT_SECRET
    python -m scripts.init_db
+   python -m scripts.seed_demo      # optional: demo account + synthetic documents (prints the password)
    uvicorn app.main:app --reload
    python -m app.workers.runner     # second terminal: parses and indexes uploads
    ```
    Set `OPENROUTER_API_KEY` in `.env` and turn on AI in workspace settings for semantic search and the assistant;
-   without it, keyword search still works.
+   without it, keyword search still works. For an offline demo with no key, set `AI_PROVIDER=fake`
+   (deterministic extractive answers; refused when `APP_ENV=production`).
+   `python -m scripts.evaluate` prints retrieval recall@8 for the seeded questions.
    API docs: http://localhost:8000/docs
 3. Frontend:
    ```bash
