@@ -44,7 +44,9 @@ function TextPreview({ ws, docId, revisionId, chunkId }: { ws: string; docId: st
     queryFn: async () => (await listChunks(ws, docId, revisionId, 0, 50)),
   });
   const target = useRef<HTMLLIElement>(null);
-  useEffect(() => target.current?.scrollIntoView({ block: "center" }), [chunks.data, chunkId]);
+  useEffect(() => {
+    target.current?.scrollIntoView({ block: "center" });
+  }, [chunks.data, chunkId]);
 
   if (chunks.isLoading) return <p role="status" className="text-sm text-slate-500">Loading text…</p>;
   if (!chunks.data?.data.length) return <p className="text-sm text-slate-600">No indexed text yet. It appears once processing finishes.</p>;

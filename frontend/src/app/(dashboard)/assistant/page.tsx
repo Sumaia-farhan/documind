@@ -108,7 +108,10 @@ function Chat({ ws, conversationId }: { ws: string; conversationId: string }) {
   useEffect(() => {
     if (history.data) setTurns(history.data.map(fromMessage));
   }, [history.data]);
-  useEffect(() => endRef.current?.scrollIntoView({ behavior: "smooth" }), [turns]);
+  // Braces matter: newer browsers return a Promise from scrollIntoView, and React would call it as a cleanup.
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [turns]);
 
   const ask = useMutation({
     mutationFn: (message: string) =>

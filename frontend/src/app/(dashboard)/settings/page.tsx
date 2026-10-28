@@ -103,9 +103,12 @@ function Members({ ws }: { ws: string }) {
 function AiSettings() {
   const { workspace } = useWorkspace();
   const { reload } = useAuth();
+  // Local state so the checkbox follows the click at once; it rolls back if saving fails.
+  const [enabled, setEnabled] = useState(Boolean(workspace?.aiEnabled));
   const toggle = useMutation({
     mutationFn: (aiEnabled: boolean) => updateWorkspace(workspace!.id, { aiEnabled }),
     onSuccess: () => reload(),
+    onError: (_e, aiEnabled) => setEnabled(!aiEnabled),
   });
   if (!workspace) return null;
   return (
@@ -116,11 +119,11 @@ function AiSettings() {
         OpenRouter is asked not to keep or train on them. When off, search still works with keywords and nothing leaves this server.
       </p>
       <label className="flex items-center gap-2 text-sm font-medium">
-        <input type="checkbox" checked={toggle.isPending ? Boolean(toggle.variables) : workspace.aiEnabled}
-          onChange={(e) => toggle.mutate(e.target.checked)} className="h-4 w-4" />
+        <input type="checkbox" checked={enabled}
+          onChange={(e) => { setEnabled(e.target.checked); toggle.mutate(e.target.checked); }} className="h-4 w-4" />
         Allow AI processing for this workspace
       </label>
-      {workspace.aiEnabled && (
+      {enabled && (
         <p className="text-xs text-slate-500">Documents indexed while AI was off stay keyword-only until you choose “Add semantic index” on them.</p>
       )}
       {toggle.error && <p role="alert" className="text-sm text-red-600">{toggle.error instanceof ApiError ? toggle.error.message : "Could not update."}</p>}
