@@ -6,7 +6,7 @@
 [![Frontend CI](https://github.com/Sumaia-farhan/documind/actions/workflows/frontend-ci.yml/badge.svg)](https://github.com/Sumaia-farhan/documind/actions/workflows/frontend-ci.yml)
 [![E2E](https://github.com/Sumaia-farhan/documind/actions/workflows/e2e.yml/badge.svg)](https://github.com/Sumaia-farhan/documind/actions/workflows/e2e.yml)
 
-**Project status:** MVP complete (all three roadmap phases, see [ROADMAP.md](ROADMAP.md)) · **Development timeline:** 2 weeks
+**Project status:** MVP complete (all three roadmap phases, see [ROADMAP.md](ROADMAP.md)) · **Development timeline:** October 1–30, 2026 (Phase 1: Oct 1–6 · Phase 2: Oct 9–14 · Phase 3: Oct 18–30)
 
 DocuMind is a full-stack document intelligence platform for individuals and teams. Users upload and organize private documents, ask questions grounded in document content, compare versions, generate summaries and extract structured information. Retrieval-augmented generation (RAG) combines local MongoDB search with OpenRouter-hosted LLMs and embeddings.
 
